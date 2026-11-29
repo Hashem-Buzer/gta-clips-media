@@ -63,6 +63,15 @@ ul.drafts li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px
     <ul class="drafts" id="drafts"></ul>
   </section>
 
+  <section class="panel">
+    <h2>Money</h2>
+    <div class="muted" id="mnote"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Program</th><th>Status</th><th>Followers</th><th>Views (pace)</th><th>What to do</th></tr></thead>
+      <tbody id="money"></tbody>
+    </table></div>
+  </section>
+
   <section class="panel"><h2>Needs attention</h2><ul class="alerts" id="alerts"></ul></section>
 
   <section class="panel"><h2>Last 21 days by platform</h2><div class="tiles" id="tiles"></div></section>
@@ -117,6 +126,21 @@ function render(D){
       var cls={waiting:"warn",ready:"ok",edit:"warn",remove:"bad"}[d.state]||"idle";
       li.appendChild(el("span","pill "+cls,d.state)); li.appendChild(el("span","",d.top)); dl.appendChild(li);});
   } else document.getElementById("rnote").textContent="No review data yet. It appears after the next run.";
+
+  var M=D.money||null, mb=document.getElementById("money"); mb.textContent="";
+  if(M){
+    document.getElementById("mnote").textContent="Followers as of "+M.updated+". Views pace = last 21 days scaled to each program's window.";
+    M.programs.forEach(function(g){
+      var tr=el("tr"); var nm=el("td","txt"); var a=el("a","",g.name);
+      if(g.source&&g.source.indexOf("https://")===0){a.href=g.source;a.target="_blank";a.rel="noopener";nm.appendChild(a);} else nm.textContent=g.name;
+      tr.appendChild(nm);
+      var st=el("td"); st.appendChild(el("span","pill "+({open:"ok",joined:"ok",unknown:"warn",blocked:"bad"}[g.status]||"idle"),g.status)); tr.appendChild(st);
+      var nf=g.need&&g.need.followers; tr.appendChild(el("td","",nf?n(g.followers)+" / "+n(nf)+" ("+Math.min(100,Math.round(100*(g.followers||0)/nf))+"%)":"-"));
+      var nv=g.need&&g.need.views; tr.appendChild(el("td","",nv?n(g.views_pace)+" / "+n(nv)+" in "+g.need.views_days+" d ("+Math.min(100,Math.round(1000*(g.views_pace||0)/nv)/10)+"%)":"-"));
+      tr.appendChild(el("td","txt",(g.action||"")+(g.country?" "+g.country:"")+(g.alt?" ("+g.alt+")":"")));
+      mb.appendChild(tr);
+    });
+  }
 
   var tl=document.getElementById("tiles"); tl.textContent="";
   Object.keys(PLAT).forEach(function(k){
